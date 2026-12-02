@@ -1062,8 +1062,11 @@ $('#aufgaben').innerHTML = KLAUSUR.aufgaben.map((a, k) => {
   </section>`;
 }).join('');
 
-// ---- Entwurf im eigenen Browser merken (falls die Seite neu lädt)
-const SPEICHER = 'aufgabe-entwurf';
+// ---- Entwurf im eigenen Browser merken (falls die Seite neu lädt). Alle geteilten Seiten liegen unter derselben Adresse und teilen
+// sich den Speicher: deshalb ein eigener Schlüssel je Probeklausur, sonst landen Eingaben einer anderen Seite (z. B. true/false
+// von Häkchen) in den Feldern dieser Seite
+const SPEICHER = 'aufgabe-entwurf:' + (KLAUSUR.kanal || location.pathname);
+try { localStorage.removeItem('aufgabe-entwurf'); } catch (e) {}  // gemeinsamer Schlüssel älterer Fassungen
 function entwurfSpeichern() {
   const d = {};
   $$('#bogen input, #bogen textarea, #bogen select').forEach(e => { d[e.id] = e.type === 'checkbox' || e.type === 'radio' ? e.checked : e.value; });
@@ -1071,7 +1074,11 @@ function entwurfSpeichern() {
 }
 try {
   const d = JSON.parse(localStorage.getItem(SPEICHER) || 'null');
-  if (d) $$('#bogen input, #bogen textarea, #bogen select').forEach(e => { if (!(e.id in d)) return; if (e.type === 'checkbox' || e.type === 'radio') e.checked = !!d[e.id]; else e.value = d[e.id]; });
+  if (d) $$('#bogen input, #bogen textarea, #bogen select').forEach(e => {
+    if (!(e.id in d)) return;
+    if (e.type === 'checkbox' || e.type === 'radio') e.checked = d[e.id] === true;
+    else if (typeof d[e.id] === 'string') e.value = d[e.id];  // Textfelder nur mit Text füllen, nie mit true/false
+  });
 } catch (e) {}
 $('#bogen').addEventListener('input', entwurfSpeichern);
 $('#bogen').addEventListener('change', entwurfSpeichern);
